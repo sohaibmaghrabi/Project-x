@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="لوحة المتابعة" />
+<title>لوحة المتابعة</title>
+<meta name="theme-color" content="#1e3d36" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="format-detection" content="telephone=no" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+
+<style>
+  :root{
+    --gov:#1e3d36; --gov2:#2a5248; --gold:#c9973f; --bg:#f0f2ef;
+    --card:#fff; --text:#1a2825; --muted:#6b7570; --line:#d4dad6;
+    --done:#2a7a40; --active:#1e78c4; --review:#c9973f; --not:#8a9299; --late:#c43030;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;-webkit-text-size-adjust:100%}
+  .page{max-width:1600px;margin:auto;padding:16px}
+
+  .header{
+    background:linear-gradient(135deg,var(--gov),#12251f);
+    border-radius:20px;padding:18px 24px;margin-bottom:14px;color:#fff;
+    display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+    box-shadow:0 8px 32px rgba(30,61,54,.22);
+  }
+  .header .ttl-mini{color:var(--gold);font-size:11px;font-weight:700;letter-spacing:2px;margin-bottom:4px}
+  .header h1{margin:0;font-size:20px;font-weight:900}
+  .header .sub{color:rgba(255,255,255,.55);font-size:12px;margin-top:4px}
+  .header .ov{text-align:center}
+  .header .ov .pct{color:var(--gold);font-size:42px;font-weight:900;line-height:1}
+  .header .ov .lbl{color:rgba(255,255,255,.7);font-size:12px;margin-top:4px}
+  .track{height:10px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;margin-top:8px;width:150px}
+  .track>span{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .5s}
+  .editable{cursor:text;border-bottom:1px dashed transparent;transition:.15s}
+  .editable:hover,.editable:focus{border-bottom-color:var(--gold);outline:none;background:rgba(201,151,63,.08)}
+  .logo-slot{width:84px;height:84px;border-radius:14px;background:rgba(255,255,255,.1);
+    border:1.5px dashed rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;flex-shrink:0;overflow:hidden;position:relative;transition:.2s}
+  .logo-slot:hover{background:rgba(255,255,255,.18);border-color:var(--gold)}
+  .logo-slot img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:12px}
+  .logo-hint{color:rgba(255,255,255,.7);font-size:12px;font-weight:700}
+  .logo-remove{position:absolute;top:2px;left:2px;background:rgba(196,48,48,.92);color:#fff;
+    border:none;border-radius:50%;width:20px;height:20px;font-size:12px;cursor:pointer;
+    display:none;align-items:center;justify-content:center;padding:0;line-height:1}
+  .logo-slot:hover .logo-remove.has{display:flex}
+
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 10px;text-align:center;box-shadow:0 4px 16px rgba(30,61,54,.07)}
+  .kpi .lbl{font-size:12px;font-weight:700;color:var(--muted)}
+  .kpi .num{font-size:34px;font-weight:900;line-height:1.1}
+  .kpi .rt{font-size:12px;color:var(--muted);font-weight:600}
+  .kpi.done{border-top:4px solid var(--done)} .kpi.done .num{color:var(--done)}
+  .kpi.active{border-top:4px solid var(--active)} .kpi.active .num{color:var(--active)}
+  .kpi.review{border-top:4px solid var(--review)} .kpi.review .num{color:var(--review)}
+  .kpi.not{border-top:4px solid var(--not)} .kpi.not .num{color:var(--not)}
+  .kpi.late{border-top:4px solid var(--late)} .kpi.late .num{color:var(--late)}
+
+  .toolbar{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  button{border:1px solid #cfd7d3;background:#fff;color:var(--gov);border-radius:10px;
+    padding:9px 14px;font-weight:800;cursor:pointer;font-size:13px;font-family:inherit}
+  button:hover{background:#eef3f0}
+  button.primary{background:var(--gov);color:#fff;border-color:var(--gov)}
+  button.gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+  button.danger{color:var(--late);border-color:#e8c4c4}
+
+  .dashboard{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(30,61,54,.07)}
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px;min-width:760px}
+  th{background:linear-gradient(135deg,var(--gov),var(--gov2));color:#fff;padding:12px 8px;
+    text-align:center;font-weight:800;font-size:12px;border-left:1px solid rgba(255,255,255,.15)}
+  td{border-bottom:1px solid var(--line);padding:8px;vertical-align:middle}
+  tr.parent td{font-weight:800}
+  tr.child td{background:#fafaf7;font-size:11px}
+  .numcell{width:48px;text-align:center;background:var(--gov)!important;color:#f5d070;font-weight:900}
+  .task .row1{display:flex;align-items:flex-start;gap:4px}
+  .toggle{width:22px;height:22px;border-radius:7px;border:1px solid var(--line);background:#eef3f0;
+    color:var(--gov);font-weight:900;cursor:pointer;flex-shrink:0;font-size:10px;padding:0}
+  .child .tick{color:var(--gold);font-weight:900;margin-left:4px}
+  .subtitle{display:block;color:var(--muted);font-size:10px;font-weight:500;margin-top:2px}
+  .pct{display:flex;align-items:center;gap:6px;direction:ltr;justify-content:flex-end}
+  .pct b{direction:rtl;min-width:38px;font-size:11px;font-weight:900}
+  .mini{width:60px;height:8px;background:#e5e7e5;border-radius:99px;overflow:hidden}
+  .mini>span{display:block;height:100%;border-radius:99px;transition:width .4s}
+  .statussel{border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:11px;
+    font-weight:800;font-family:inherit;cursor:pointer;background:#fff;width:100%}
+  .pctinput{width:46px;border:1px solid var(--line);border-radius:7px;padding:4px;text-align:center;
+    font-weight:900;font-family:inherit;font-size:11px}
+  .rowdel{color:var(--late);border:none;background:none;cursor:pointer;font-size:15px;padding:4px}
+  .addchild{font-size:10px;color:var(--gov);border:1px dashed var(--line);background:#f7faf8;
+    border-radius:6px;padding:3px 8px;cursor:pointer;margin-top:4px;font-weight:700}
+
+  .legend{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 18px;margin-top:14px;
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:700}
+  .legend .grp{display:flex;gap:22px;flex-wrap:wrap}
+  .legend .it{display:flex;align-items:center;gap:8px}
+  .sample{width:34px;height:6px;border-radius:99px;display:inline-block}
+  .note{color:var(--muted);font-size:11px;max-width:380px;text-align:right}
+  .savebadge{position:fixed;bottom:20px;left:20px;background:var(--done);color:#fff;padding:10px 18px;
+    border-radius:12px;font-weight:800;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2);
+    opacity:0;transform:translateY(10px);transition:.3s;z-index:99}
+  .savebadge.show{opacity:1;transform:translateY(0)}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(3,1fr)}.header{flex-direction:column;text-align:center}}
+
+  /* ===== Log / Events ===== */
+  .logbox{background:#fff;border:1px solid var(--line);border-radius:16px;margin-top:14px;
+    overflow:hidden;box-shadow:0 4px 20px rgba(30,61,54,.07)}
+  .logbar{background:linear-gradient(135deg,var(--gov),var(--gov2));color:#fff;padding:13px 18px;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .logbar strong{font-size:14px}
+  .logbar button{font-size:12px;padding:7px 12px}
+  .logsel{border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:11px;
+    font-weight:800;font-family:inherit;cursor:pointer;background:#fff;width:100%}
+  .typetag{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;color:#fff}
+  .t-meeting{background:#1e78c4} .t-decision{background:#7a4ec4}
+  .t-note{background:#8a9299} .t-letter{background:#c9973f}
+  .followsel{border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:11px;
+    font-weight:800;font-family:inherit;cursor:pointer;background:#fff;width:100%}
+  .fmt-wrap{position:relative}
+  #logTable td{vertical-align:top}
+  .fmt-toolbar{display:none;gap:3px;align-items:center;margin-bottom:5px;padding:4px;
+    background:#f4f6f4;border:1px solid var(--line);border-radius:8px;flex-wrap:wrap}
+  .fmt-wrap:focus-within .fmt-toolbar{display:flex}
+  .fmt-toolbar button{padding:2px 8px;border:1px solid var(--line);background:#fff;border-radius:6px;
+    font-size:12px;cursor:pointer;min-width:26px;color:var(--text)}
+  .fmt-toolbar button:hover{background:var(--gold);color:#fff}
+  .fmt-toolbar select{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:2px 4px;cursor:pointer;font-family:inherit}
+  .fmt-toolbar input[type=color]{width:26px;height:24px;border:1px solid var(--line);border-radius:6px;padding:0;cursor:pointer;background:#fff}
+  .logtext{min-height:20px;line-height:1.9;padding:4px 2px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+  .logtext *{line-height:1.6}
+  .logtext font[size="5"],.logtext font[size="6"]{display:inline-block;line-height:1.4;margin:2px 0}
+
+  /* ===== Report Modal ===== */
+  .modal-overlay{position:fixed;inset:0;background:rgba(15,30,26,.55);display:none;
+    align-items:flex-start;justify-content:center;z-index:200;padding:20px;overflow-y:auto}
+  .modal-overlay.show{display:flex}
+  .modal{background:#fff;border-radius:18px;max-width:900px;width:100%;margin:auto;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+  .modal-bar{background:var(--gov);color:#fff;padding:14px 20px;display:flex;
+    justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:2}
+  .modal-bar strong{font-size:16px}
+  .modal-bar button{font-size:12px;padding:7px 12px}
+  .rpt-opt{color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px}
+  .rpt-opt select{font-size:11px;font-weight:700;font-family:inherit;border:none;border-radius:7px;
+    padding:5px 8px;cursor:pointer;background:rgba(255,255,255,.92);color:var(--gov)}
+  .sec-toggles{background:#eef3f0;border-bottom:1px solid var(--line);padding:9px 18px;
+    display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .sec-toggles .st-label{font-size:12px;font-weight:800;color:var(--gov)}
+  .sec-toggles label{font-size:12px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:5px;cursor:pointer}
+  .sec-toggles input{width:15px;height:15px;cursor:pointer;accent-color:var(--gov)}
+  .items-btn{font-size:11px;font-weight:800;padding:5px 10px;border:1px solid var(--gov);
+    background:#fff;color:var(--gov);border-radius:8px;cursor:pointer;margin-right:auto}
+  .item-panel{background:#fbfaf6;border-bottom:1px solid var(--line);padding:12px 18px;max-height:240px;overflow-y:auto}
+  .item-panel .ip-grp{margin-bottom:10px}
+  .item-panel .ip-grp>.ip-title{font-size:12px;font-weight:900;color:var(--gov);margin-bottom:6px;
+    display:flex;align-items:center;gap:8px}
+  .item-panel .ip-title button{font-size:10px;font-weight:700;padding:2px 8px;border:1px solid var(--line);
+    background:#fff;border-radius:6px;cursor:pointer;color:var(--gov)}
+  .item-panel label{display:flex;align-items:center;gap:6px;font-size:11.5px;padding:3px 0;cursor:pointer;line-height:1.4}
+  .item-panel label.child{padding-right:20px;color:#445}
+  .item-panel input{width:14px;height:14px;cursor:pointer;accent-color:var(--gov);flex-shrink:0}
+  @media print{.sec-toggles,.item-panel{display:none!important}}
+  .report-scroll{max-height:78vh;overflow-y:auto}
+  #reportBody{padding:0}
+  .rpt{font-family:Tahoma,Arial,sans-serif;color:var(--text)}
+  .rpt-head{background:linear-gradient(135deg,var(--gov),#12251f);color:#fff;padding:28px 32px;text-align:center}
+  .rpt-head .lbl{color:var(--gold);font-size:12px;letter-spacing:3px;font-weight:700}
+  .rpt-head h2{margin:6px 0 2px;font-size:24px;font-weight:900}
+  .rpt-head .meta{color:rgba(255,255,255,.7);font-size:13px;margin-top:6px}
+  .rpt-body{padding:24px 32px}
+  .rpt-overall{display:flex;align-items:center;gap:20px;background:#f7f4ec;border:1px solid #e3d4b5;
+    border-radius:16px;padding:20px 24px;margin-bottom:24px}
+  .rpt-ring{width:96px;height:96px;flex-shrink:0;position:relative}
+  .rpt-ring .pval{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:24px;font-weight:900;color:var(--gov)}
+  .rpt-overall .meta-cols{display:flex;gap:24px;flex-wrap:wrap;flex:1}
+  .rpt-stat{text-align:center}
+  .rpt-stat .n{font-size:26px;font-weight:900;line-height:1}
+  .rpt-stat .l{font-size:11px;color:var(--muted);margin-top:4px;font-weight:700}
+  .rpt-sec{margin-bottom:22px}
+  .rpt-sec h3{font-size:16px;font-weight:900;color:var(--gov);border-right:5px solid var(--gold);
+    padding:4px 12px;margin:0 0 12px;background:#f7f4ec;border-radius:0 8px 8px 0}
+  .rpt-list{list-style:none;padding:0;margin:0}
+  .rpt-list li{padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:7px;
+    font-size:13px;display:flex;align-items:flex-start;gap:10px;line-height:1.7}
+  .rpt-list li>span:nth-child(2){flex:1;min-width:0;word-break:break-word;overflow-wrap:anywhere}
+  .rpt-list li .badge{flex-shrink:0;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;color:#fff;white-space:nowrap;margin-top:1px}
+  .rpt-list li .pp{flex-shrink:0;font-weight:900;font-size:12px;white-space:nowrap;margin-top:1px}
+  .rpt-list li>span:nth-child(2),.rpt-list li>span:nth-child(2) *{background:transparent!important;background-color:transparent!important}
+  .rpt-list li font[size="5"],.rpt-list li font[size="6"]{display:inline-block;line-height:1.4}
+  .rpt-empty{color:var(--muted);font-size:13px;padding:8px 4px;font-style:italic}
+  .b-done{background:var(--done)} .b-active{background:var(--active)}
+  .b-review{background:var(--review)} .b-not{background:var(--not)} .b-late{background:var(--late)}
+  .rpt-foot{border-top:1px dashed var(--line);margin-top:8px;padding-top:14px;color:var(--muted);font-size:12px;line-height:1.8}
+  @media print{
+    .toolbar,.logbar button,.savebadge,.logo-remove{display:none!important}
+    body.printing-report > .page{display:none!important}
+    body.printing-report #reportModal{position:static;background:#fff;padding:0;display:block;overflow:visible}
+    body.printing-report #reportModal .modal{box-shadow:none;max-width:100%;border-radius:0;margin:0}
+    body.printing-report #reportModal .modal-bar{display:none}
+    body.printing-report #reportModal .report-scroll{max-height:none;overflow:visible}
+    /* compact single-page layout */
+    body.printing-report .rpt-head{padding:8px 22px}
+    body.printing-report .rpt-head h2{font-size:15px;margin:2px 0}
+    body.printing-report .rpt-head .lbl{font-size:9px;letter-spacing:2px}
+    body.printing-report .rpt-head .meta{font-size:10px;margin-top:2px}
+    body.printing-report .rpt-head img{height:42px!important;margin-bottom:4px!important}
+    body.printing-report .rpt-body{padding:8px 22px}
+    body.printing-report .rpt-overall{padding:7px 14px;margin-bottom:8px;gap:14px}
+    body.printing-report .rpt-ring{width:54px;height:54px}
+    body.printing-report .rpt-ring svg{width:54px;height:54px}
+    body.printing-report .rpt-ring .pval{font-size:15px}
+    body.printing-report .rpt-sec{margin-bottom:7px}
+    body.printing-report .rpt-sec h3{font-size:10.5px;padding:2px 8px;margin-bottom:4px}
+    body.printing-report .rpt-list li{padding:3px 8px;margin-bottom:2.5px;font-size:9px;line-height:1.3}
+    body.printing-report .rpt-list li .badge{font-size:8px;padding:1px 6px}
+    body.printing-report .rpt-list li .pp{font-size:8.5px}
+    body.printing-report .rpt-foot{font-size:8.5px;line-height:1.4;padding-top:6px;margin-top:5px}
+    body.printing-report .rpt-stat{}
+    body.printing-report .rpt-stat .n{font-size:16px}
+    body.printing-report .rpt-stat .l{font-size:8px;margin-top:1px}
+    body.printing-report .rpt-overall .meta-cols{gap:14px}
+    /* keep sections from splitting, but allow the long list to flow if needed */
+    body.printing-report .rpt-overall,body.printing-report .rpt-list li{
+      break-inside:avoid;page-break-inside:avoid}
+    body.printing-report .rpt-sec h3{break-after:avoid;page-break-after:avoid}
+    html,body{font-size:100%}
+  }
+
+
+  /* ===== iPhone App Mode ===== */
+  html{min-height:100%;background:var(--bg);-webkit-tap-highlight-color:transparent}
+  body{min-height:100%;overscroll-behavior-y:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  body.app-mode .page{padding-top:10px}
+  input,select,textarea,[contenteditable]{font-size:16px}
+  @media(max-width:760px){
+    body{background:#eef1ee}
+    .page{padding:10px 10px calc(18px + env(safe-area-inset-bottom));max-width:100%}
+    .header{border-radius:0 0 24px 24px;margin:-10px -10px 12px;padding:calc(14px + env(safe-area-inset-top)) 14px 16px;gap:10px;position:sticky;top:0;z-index:40}
+    .logo-slot{width:58px;height:58px;border-radius:16px;order:1}
+    .header>div:nth-of-type(2){order:2;flex:1;text-align:right;min-width:180px}
+    .header h1{font-size:18px;line-height:1.35}
+    .header .sub{font-size:12px}
+    .header .ov{order:3;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.08);border-radius:16px;padding:10px 12px}
+    .header .ov .pct{font-size:34px}
+    .track{width:46%;margin-top:0}
+    .header>div:last-child{order:4;width:100%;padding:9px 12px!important;font-size:12px!important}
+    .kpis{grid-template-columns:repeat(2,1fr);gap:8px}
+    .kpi{padding:12px 8px;border-radius:18px}
+    .kpi .num{font-size:28px}
+    .toolbar{position:sticky;bottom:0;z-index:35;margin:10px -4px 12px;border-radius:22px;padding:10px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);box-shadow:0 -8px 30px rgba(30,61,54,.12)}
+    .btns{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    button{min-height:44px;border-radius:14px;font-size:12px;padding:9px 10px;touch-action:manipulation}
+    .dashboard,.logbox{border-radius:20px;margin-left:-2px;margin-right:-2px}
+    .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    table{min-width:900px;font-size:12px}
+    th{position:sticky;top:0;z-index:5}
+    .legend{border-radius:20px;padding:12px;margin-top:12px}
+    .legend .grp{gap:12px}
+    .note{max-width:100%;font-size:12px}
+    .modal-overlay{padding:0;align-items:stretch}
+    .modal{width:100%;min-height:100vh;border-radius:0;margin:0}
+    .modal-bar{padding:calc(12px + env(safe-area-inset-top)) 12px 12px}
+    .report-scroll{max-height:calc(100vh - 130px);-webkit-overflow-scrolling:touch}
+    .rpt-head{padding:20px 18px}.rpt-body{padding:18px 14px}
+    .rpt-overall{flex-direction:column;align-items:stretch;text-align:center;padding:16px}
+    .rpt-overall .meta-cols{justify-content:center;gap:16px}
+    .savebadge{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center}
+  }
+
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div class="logo-slot" id="logoSlot" onclick="document.getElementById('logoFile').click()" title="اضغط لرفع الشعار">
+      <img id="logoImg" alt="الشعار" style="display:none">
+      <span class="logo-hint" id="logoHint">+ شعار</span>
+      <button class="logo-remove" id="logoRemove" onclick="event.stopPropagation();removeLogo()">✕</button>
+    </div>
+    <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="uploadLogo(event)">
+    <div>
+      <div class="ttl-mini">لوحة المتابعة التنفيذية</div>
+      <h1 class="editable" contenteditable id="projTitle">مشروع بوابة الباب</h1>
+      <div class="sub editable" contenteditable id="projDates">مايو 2026 — فبراير 2027</div>
+    </div>
+    <div class="ov">
+      <div class="pct" id="overallPct">0%</div>
+      <div class="lbl">التقدم الكلي (تلقائي)</div>
+      <div class="track"><span id="overallFill"></span></div>
+    </div>
+    <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:12px 18px;text-align:center;font-size:13px;line-height:1.8">
+      <div style="color:var(--gold);font-weight:800;margin-bottom:4px">التقرير الزمني</div>
+      <span class="editable" contenteditable id="reportDate">الأحد، 17 مايو 2026 م — 30 ذو القعدة 1447 هـ</span>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="toolbar">
+    <div class="btns">
+      <button class="primary" onclick="addParent()">+ إضافة بند رئيسي</button>
+      <button onclick="expandAll()">إظهار التفاصيل</button>
+      <button onclick="collapseAll()">إخفاء التفاصيل</button>
+    </div>
+    <div class="btns">
+      <button class="gold" onclick="openReport()">📊 تقرير تنفيذي شهري</button>
+      <button onclick="exportData()">⬇ تصدير نسخة</button>
+      <button onclick="document.getElementById('importFile').click()">⬆ استيراد</button>
+      <button onclick="window.print()">طباعة / PDF</button>
+      <button class="danger" onclick="resetData()">استعادة الأصل</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+  </div>
+
+  <div class="dashboard">
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:48px">م</th>
+            <th>البند / المرحلة</th>
+            <th style="width:120px">نسبة الإنجاز</th>
+            <th style="width:130px">الحالة</th>
+            <th style="width:100px">البداية</th>
+            <th style="width:100px">النهاية</th>
+            <th style="width:70px">المدة</th>
+            <th style="width:40px"></th>
+          </tr>
+        </thead>
+        <tbody id="taskTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="grp">
+      <div class="it"><span class="sample" style="background:var(--done)"></span>مكتمل</div>
+      <div class="it"><span class="sample" style="background:var(--active)"></span>جاري التنفيذ</div>
+      <div class="it"><span class="sample" style="background:var(--review)"></span>مراجعة واعتماد</div>
+      <div class="it"><span class="sample" style="background:var(--not)"></span>لم يبدأ</div>
+      <div class="it"><span class="sample" style="background:var(--late)"></span>متأخر</div>
+    </div>
+    <div class="note editable" contenteditable id="footNote">ملاحظة: يبدأ التصنيع بعد اكتمال واعتماد التصميم الثلاثي الأبعاد + نماذج التصميم + التصميم التفصيلي بنسبة 100%</div>
+  </div>
+
+  <div class="logbox">
+    <div class="logbar">
+      <strong>📋 أبرز الأعمال</strong>
+      <button class="primary" onclick="addLog()">+ إضافة سجل</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:120px">النوع</th>
+            <th style="width:110px">التاريخ</th>
+            <th>البيان / التفاصيل</th>
+            <th style="width:120px">المتابعة</th>
+            <th style="width:40px"></th>
+          </tr>
+        </thead>
+        <tbody id="logTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="savebadge" id="savebadge">✓ تم الحفظ</div>
+
+<div class="modal-overlay" id="reportModal">
+  <div class="modal">
+    <div class="modal-bar">
+      <strong>التقرير التنفيذي الشهري</strong>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label class="rpt-opt">النوع:
+          <select id="rptMode" onchange="refreshReport()">
+            <option value="full">عادي (كامل)</option>
+            <option value="exec">تنفيذي (مختصر)</option>
+          </select>
+        </label>
+        <label class="rpt-opt">الورق:
+          <select id="rptPaper" onchange="applyPaper()">
+            <option value="a4">A4</option>
+            <option value="a3">A3</option>
+          </select>
+        </label>
+        <button class="primary" onclick="printReport()">🖨 طباعة / PDF</button>
+        <button onclick="closeReport()">إغلاق ✕</button>
+      </div>
+    </div>
+    <div class="sec-toggles" id="secToggles">
+      <span class="st-label">الأقسام الظاهرة:</span>
+      <label><input type="checkbox" data-sec="overall" checked onchange="refreshReport()"> الملخص الرقمي</label>
+      <label><input type="checkbox" data-sec="ach" checked onchange="refreshReport()"> الإنجازات</label>
+      <label><input type="checkbox" data-sec="prog" checked onchange="refreshReport()"> الجاري</label>
+      <label><input type="checkbox" data-sec="delay" checked onchange="refreshReport()"> التأخير</label>
+      <label><input type="checkbox" data-sec="plan" checked onchange="refreshReport()"> المخطط لها</label>
+      <label><input type="checkbox" data-sec="logs" checked onchange="refreshReport()"> أبرز الأعمال</label>
+      <label><input type="checkbox" data-sec="summary" checked onchange="refreshReport()"> الخلاصة</label>
+      <button class="items-btn" onclick="toggleItemPanel()">⚙ اختيار البنود</button>
+    </div>
+    <div class="item-panel" id="itemPanel" style="display:none"></div>
+    <div class="report-scroll"><div id="reportBody"></div></div>
+  </div>
+</div>
+
+<script>
+const STATUSES = ["مكتمل","جاري التنفيذ","مراجعة واعتماد","لم يبدأ","متأخر"];
+const COLOR = {"مكتمل":"done","جاري التنفيذ":"active","مراجعة واعتماد":"review","لم يبدأ":"not","متأخر":"late"};
+const LOG_TYPES=["اجتماع","قرار","ملاحظة","مخاطبة"];
+const LOG_TYPE_CLASS={"اجتماع":"meeting","قرار":"decision","ملاحظة":"note","مخاطبة":"letter"};
+const FOLLOW_OPTS=["قيد المتابعة","منجز","معلّق"];
+const STORE_KEY = "projectx_dashboard_v1";
+
+const DEFAULT_DATA = {
+  meta:{title:"مشروع بوابة الباب",dates:"مايو 2026 — فبراير 2027",logo:"",
+    reportDate:"الأحد، 17 مايو 2026 م — 30 ذو القعدة 1447 هـ",
+    footNote:"ملاحظة: يبدأ التصنيع بعد اكتمال واعتماد التصميم الثلاثي الأبعاد + نماذج التصميم + التصميم التفصيلي بنسبة 100%"},
+  tasks:[
+    {id:"1",title:"المسح الأمني واعتماد النواحي الشرعية",subtitle:"",percent:100,status:"مكتمل",start:"01 يناير 2026",end:"14 أبريل 2026",duration:"-"},
+    {id:"2",title:"تأهيل وتوثيق المخطوطات والاعتمادات",subtitle:"",percent:100,status:"مكتمل",start:"04 يناير 2026",end:"04 مايو 2026",duration:"14"},
+    {id:"3",title:"التصميم التخطيطي",subtitle:"والإشرافية بعد مراجعة من خبراء سعوديين من وزارة الثقافة",percent:100,status:"مكتمل",start:"05 فبراير 2026",end:"05 مايو 2026",duration:"20"},
+    {id:"4",title:"التصميم الثلاثي الأبعاد",subtitle:"النماذج ثلاثية الأبعاد",percent:30,status:"جاري التنفيذ",start:"15 مارس 2026",end:"15 يونيو 2026",duration:"12",children:[
+      {id:"4.1",title:"تقديم لقطات ثلاثية الأبعاد لجميع العناصر (Renders)",percent:0,status:"مراجعة واعتماد",start:"15 مارس 2026",end:"24 مايو 2026",duration:"47"},
+      {id:"4.2",title:"الاعتماد الفني للقطات ثلاثية الأبعاد (Renders)",percent:0,status:"مراجعة واعتماد",start:"25 مايو 2026",end:"31 مايو 2026",duration:"3"},
+      {id:"4.3",title:"الرفع للجنة التحضيرية للموافقة (Renders)",percent:0,status:"مراجعة واعتماد",start:"01 يونيو 2026",end:"07 يونيو 2026",duration:"5"},
+      {id:"4.4",title:"اعتماد صاحب الصلاحية",percent:0,status:"مراجعة واعتماد",start:"08 يونيو 2026",end:"15 يونيو 2026",duration:"6"}
+    ]},
+    {id:"5",title:"اعتماد نماذج التصميم",subtitle:"العينات",percent:0,status:"لم يبدأ",start:"14 أبريل 2026",end:"30 نوفمبر 2026",duration:"35",children:[
+      {id:"5.1",title:"الاعتماد الفني والموافقة على مخططات التصميم التفصيلي (العينات)",percent:0,status:"مراجعة واعتماد",start:"23 أبريل 2026",end:"07 مايو 2026",duration:"10"},
+      {id:"5.2",title:"الرفع للجنة التحضيرية للاعتماد",percent:0,status:"مراجعة واعتماد",start:"10 مايو 2026",end:"14 مايو 2026",duration:"5"},
+      {id:"5.3",title:"إعداد نماذج عناصر التصميم التفصيلي (العينات)",percent:0,status:"لم يبدأ",start:"16 مارس 2026",end:"16 أبريل 2026",duration:"21"},
+      {id:"5.4",title:"الاعتماد الفني لنماذج عناصر التصميم التفصيلي",percent:0,status:"مراجعة واعتماد",start:"08 نوفمبر 2026",end:"15 نوفمبر 2026",duration:"8"},
+      {id:"5.5",title:"الرفع للجنة التحضيرية للموافقة",percent:0,status:"مراجعة واعتماد",start:"16 نوفمبر 2026",end:"30 نوفمبر 2026",duration:"11"}
+    ]},
+    {id:"6",title:"التصميم التفصيلي",subtitle:"شامل الرسومات والمواصفات",percent:0,status:"لم يبدأ",start:"01 يناير 2027",end:"14 يناير 2027",duration:"5",children:[
+      {id:"6.1",title:"تقديم الملف النهائي ثلاثي الأبعاد (Rhino 3D)",percent:0,status:"مراجعة واعتماد",start:"23 أبريل 2026",end:"07 مايو 2026",duration:"10"},
+      {id:"6.2",title:"الموافقة على الملف النهائي ثلاثي الأبعاد (Rhino 3D)",percent:0,status:"مراجعة واعتماد",start:"10 مايو 2026",end:"14 مايو 2026",duration:"5"},
+      {id:"6.3",title:"تقديم مخططات ثنائية الأبعاد (2D)",percent:0,status:"مراجعة واعتماد",start:"16 مارس 2026",end:"16 أبريل 2026",duration:"21"},
+      {id:"6.4",title:"إعداد وتقديم التصميم التفصيلي",percent:0,status:"لم يبدأ",start:"17 مايو 2026",end:"27 يونيو 2026",duration:"27"},
+      {id:"6.5",title:"الاعتماد الفني للتصميم التفصيلي",percent:0,status:"مراجعة واعتماد",start:"28 يونيو 2026",end:"02 يوليو 2026",duration:"5"},
+      {id:"6.6",title:"الرفع للجنة التحضيرية للموافقة",percent:0,status:"مراجعة واعتماد",start:"16 نوفمبر 2026",end:"30 نوفمبر 2026",duration:"11"},
+      {id:"6.7",title:"مراجعة التصميم من خبراء وزارة الثقافة",percent:0,status:"مراجعة واعتماد",start:"05 يوليو 2026",end:"12 يوليو 2026",duration:"6"},
+      {id:"6.8",title:"الرفع للجنة التحضيرية للاعتماد",percent:0,status:"مراجعة واعتماد",start:"13 يوليو 2026",end:"23 يوليو 2026",duration:"9"}
+    ]},
+    {id:"7",title:"أعمال التصنيع",subtitle:"وفقاً للتصميم المعتمد",percent:0,status:"لم يبدأ",start:"15 يناير 2027",end:"25 يناير 2027",duration:"11"},
+    {id:"8",title:"إعداد مخططات الورشة والتصنيع",subtitle:"",percent:0,status:"لم يبدأ",start:"26 يناير 2027",end:"26 يناير 2027",duration:"5.5"},
+    {id:"9",title:"فك ونقل للتركيب بالموقع",subtitle:"",percent:0,status:"لم يبدأ",start:"05 فبراير 2027",end:"07 فبراير 2027",duration:"3"},
+    {id:"10",title:"فك الباب القديم وتركيب الجديد",subtitle:"",percent:0,status:"لم يبدأ",start:"08 فبراير 2027",end:"09 فبراير 2027",duration:"1.5"}
+  ],
+  logs:[
+    {id:"L1",type:"اجتماع",date:"12 مايو 2026",text:"اجتماع اللجنة التحضيرية لمراجعة اللقطات ثلاثية الأبعاد",follow:"منجز"},
+    {id:"L2",type:"قرار",date:"14 مايو 2026",text:"اعتماد بدء مرحلة التصميم التفصيلي بعد استكمال النماذج",follow:"قيد المتابعة"}
+  ]
+};
+
+let DATA = load();
+const expanded = new Set(["4","5","6"]);
+
+function load(){
+  try{const s=localStorage.getItem(STORE_KEY);if(s){const d=JSON.parse(s);if(!d.logs)d.logs=[];return d;}}catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+function save(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(DATA));showSaved();}catch(e){}
+}
+let savetimer;
+function showSaved(){
+  const b=document.getElementById('savebadge');b.classList.add('show');
+  clearTimeout(savetimer);savetimer=setTimeout(()=>b.classList.remove('show'),1200);
+}
+
+function flatRows(){
+  const out=[];
+  DATA.tasks.forEach(t=>{
+    out.push({...t,_parent:true});
+    if(t.children&&expanded.has(t.id))t.children.forEach(c=>out.push({...c,_child:true,_pid:t.id}));
+  });
+  return out;
+}
+
+function findTask(id){
+  for(const t of DATA.tasks){
+    if(t.id===id)return{task:t,arr:DATA.tasks};
+    if(t.children)for(const c of t.children)if(c.id===id)return{task:c,arr:t.children};
+  }
+  return null;
+}
+
+function setField(id,field,val){
+  const f=findTask(id);if(!f)return;
+  if(field==='percent'){val=Math.max(0,Math.min(100,parseInt(val)||0));}
+  f.task[field]=val;save();
+  if(field==='percent'||field==='status')render();else updateOverall();
+}
+
+function toggle(id){expanded.has(id)?expanded.delete(id):expanded.add(id);render();}
+function expandAll(){DATA.tasks.filter(t=>t.children).forEach(t=>expanded.add(t.id));render();}
+function collapseAll(){expanded.clear();render();}
+
+function addParent(){
+  const n=DATA.tasks.length+1;
+  DATA.tasks.push({id:String(n),title:"بند جديد",subtitle:"",percent:0,status:"لم يبدأ",start:"",end:"",duration:""});
+  save();render();
+}
+function addChild(pid){
+  const f=findTask(pid);if(!f)return;
+  if(!f.task.children)f.task.children=[];
+  const cn=f.task.children.length+1;
+  f.task.children.push({id:pid+"."+cn,title:"بند فرعي جديد",percent:0,status:"لم يبدأ",start:"",end:"",duration:""});
+  expanded.add(pid);save();render();
+}
+function delTask(id){
+  if(!confirm("حذف هذا البند؟"))return;
+  const f=findTask(id);if(!f)return;
+  const i=f.arr.findIndex(t=>t.id===id);f.arr.splice(i,1);save();render();
+}
+
+function calcOverall(){
+  const main=DATA.tasks;if(!main.length)return 0;
+  let sum=0;main.forEach(t=>sum+=(parseInt(t.percent)||0));
+  return Math.round(sum/main.length);
+}
+
+function updateOverall(){
+  const ov=calcOverall();
+  document.getElementById('overallPct').textContent=ov+'%';
+  document.getElementById('overallFill').style.width=ov+'%';
+}
+
+function renderKpis(){
+  const main=DATA.tasks,total=main.length||1;
+  const c=s=>main.filter(t=>t.status===s).length;
+  const data=[["مكتمل","done"],["جاري التنفيذ","active"],["مراجعة واعتماد","review"],["لم يبدأ","not"],["متأخر","late"]];
+  document.getElementById('kpis').innerHTML=data.map(([s,cl])=>{
+    const n=c(s);return `<div class="kpi ${cl}"><div class="lbl">${s}</div><div class="num">${n}</div><div class="rt">${Math.round(n/total*100)}%</div></div>`;
+  }).join('');
+  updateOverall();
+}
+
+function renderTable(){
+  const rows=flatRows();
+  document.getElementById('taskTable').innerHTML=rows.map(t=>{
+    const cl=COLOR[t.status]||'not';
+    const tg=t._parent&&t.children?`<button class="toggle" onclick="toggle('${t.id}')">${expanded.has(t.id)?'▼':'▶'}</button>`:'';
+    const tick=t._child?'<span class="tick">└</span>':'';
+    const sub=t.subtitle!==undefined?`<span class="subtitle editable" contenteditable onblur="setField('${t.id}','subtitle',this.textContent)">${t.subtitle||''}</span>`:'';
+    const addC=t._parent?`<button class="addchild" onclick="addChild('${t.id}')">+ بند فرعي</button>`:'';
+    const opts=STATUSES.map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('');
+    return `<tr class="${t._child?'child':'parent'}">
+      <td class="numcell">${t.id}</td>
+      <td class="task">
+        <div class="row1">${tg}${tick}
+          <div style="flex:1">
+            <span class="editable" contenteditable onblur="setField('${t.id}','title',this.textContent)">${t.title}</span>
+            ${sub}${addC}
+          </div>
+        </div>
+      </td>
+      <td><div class="pct"><b style="color:var(--${cl})">${t.percent}%</b>
+        <input class="pctinput" type="number" min="0" max="100" value="${t.percent}" onchange="setField('${t.id}','percent',this.value)">
+        <div class="mini"><span style="width:${t.percent}%;background:var(--${cl})"></span></div></div></td>
+      <td><select class="statussel" style="color:var(--${cl})" onchange="setField('${t.id}','status',this.value)">${opts}</select></td>
+      <td><span class="editable" contenteditable onblur="setField('${t.id}','start',this.textContent)">${t.start||''}</span></td>
+      <td><span class="editable" contenteditable onblur="setField('${t.id}','end',this.textContent)">${t.end||''}</span></td>
+      <td style="text-align:center"><span class="editable" contenteditable onblur="setField('${t.id}','duration',this.textContent)">${t.duration||''}</span></td>
+      <td style="text-align:center"><button class="rowdel" onclick="delTask('${t.id}')" title="حذف">🗑</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function bindMeta(){
+  const map={projTitle:'title',projDates:'dates',reportDate:'reportDate',footNote:'footNote'};
+  Object.entries(map).forEach(([el,key])=>{
+    const node=document.getElementById(el);
+    node.textContent=DATA.meta[key]||'';
+    node.onblur=()=>{DATA.meta[key]=node.textContent;save();};
+  });
+}
+
+function exportData(){
+  const blob=new Blob([JSON.stringify(DATA,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download='لوحة-المتابعة-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();URL.revokeObjectURL(url);
+}
+function importData(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{try{DATA=JSON.parse(r.result);if(!DATA.logs)DATA.logs=[];save();bindMeta();render();alert('تم الاستيراد بنجاح');}
+    catch(err){alert('ملف غير صالح');}};
+  r.readAsText(file);e.target.value='';
+}
+function resetData(){
+  if(!confirm("استعادة البيانات الأصلية؟ سيتم فقدان تعديلاتك."))return;
+  DATA=JSON.parse(JSON.stringify(DEFAULT_DATA));save();bindMeta();render();
+}
+
+function render(){renderKpis();renderTable();renderLog();renderLogo();}
+bindMeta();render();
+
+/* ===== Logo ===== */
+function renderLogo(){
+  const img=document.getElementById('logoImg');
+  const hint=document.getElementById('logoHint');
+  const rm=document.getElementById('logoRemove');
+  const logo=DATA.meta&&DATA.meta.logo;
+  if(logo){
+    img.src=logo;img.style.display='block';hint.style.display='none';rm.classList.add('has');
+  }else{
+    img.style.display='none';img.removeAttribute('src');hint.style.display='block';rm.classList.remove('has');
+  }
+}
+function uploadLogo(e){
+  const file=e.target.files[0];if(!file)return;
+  if(file.size>1.5*1024*1024){alert('حجم الصورة كبير. يُفضّل أقل من 1.5 ميجابايت.');}
+  const r=new FileReader();
+  r.onload=()=>{DATA.meta.logo=r.result;save();renderLogo();};
+  r.readAsDataURL(file);e.target.value='';
+}
+function removeLogo(){
+  if(!confirm('إزالة الشعار؟'))return;
+  DATA.meta.logo='';save();renderLogo();
+}
+
+/* ===== Rich text formatting for log text ===== */
+let _fmtTarget=null;
+function rememberTarget(el){
+  const wrap=el.closest('.fmt-wrap');
+  if(wrap)_fmtTarget=wrap.querySelector('.logtext');
+}
+function fmt(e,cmd){
+  e.preventDefault();
+  rememberTarget(e.currentTarget);
+  if(_fmtTarget){_fmtTarget.focus();document.execCommand(cmd,false,null);saveFmt();}
+}
+function fmtSize(e,sel){
+  rememberTarget(sel);
+  if(_fmtTarget&&sel.value){_fmtTarget.focus();document.execCommand('fontSize',false,sel.value);saveFmt();}
+  sel.value='';
+}
+function fmtColor(e,inp){
+  rememberTarget(inp);
+  if(_fmtTarget){_fmtTarget.focus();document.execCommand('foreColor',false,inp.value);saveFmt();}
+}
+function fmtHilite(e,inp){
+  rememberTarget(inp);
+  if(_fmtTarget){_fmtTarget.focus();
+    // white means "remove highlight" (transparent)
+    const v=inp.value.toLowerCase()==='#ffffff'?'transparent':inp.value;
+    document.execCommand('hiliteColor',false,v)||document.execCommand('backColor',false,v);
+    saveFmt();}
+}
+function stripBg(html){
+  const d=document.createElement('div');d.innerHTML=html;
+  d.querySelectorAll('*').forEach(el=>{
+    el.style.removeProperty('background');
+    el.style.removeProperty('background-color');
+    if(el.hasAttribute('bgcolor'))el.removeAttribute('bgcolor');
+  });
+  return d.innerHTML;
+}
+function cleanPaste(e,el){
+  e.preventDefault();
+  let html=(e.clipboardData||window.clipboardData).getData('text/html');
+  let text=(e.clipboardData||window.clipboardData).getData('text/plain');
+  if(html){
+    let clean=stripBg(html);
+    document.execCommand('insertHTML',false,clean);
+  }else{
+    document.execCommand('insertText',false,text);
+  }
+}
+function fmtClear(e){
+  e.preventDefault();
+  rememberTarget(e.currentTarget);
+  if(!_fmtTarget)return;
+  _fmtTarget.focus();
+  document.execCommand('removeFormat',false,null);
+  // also nuke any leftover background from pasted content
+  _fmtTarget.innerHTML=stripBg(_fmtTarget.innerHTML);
+  saveFmt();
+}
+function saveFmt(){
+  if(!_fmtTarget)return;
+  const row=_fmtTarget.closest('tr');
+  const delBtn=row&&row.querySelector('.rowdel');
+  if(delBtn){
+    const m=delBtn.getAttribute('onclick').match(/delLog\('([^']+)'\)/);
+    if(m){const l=DATA.logs.find(x=>x.id===m[1]);if(l){l.text=_fmtTarget.innerHTML;save();}}
+  }
+}
+
+/* ===== Log / Events ===== */
+function setLog(id,field,val){
+  const l=DATA.logs.find(x=>x.id===id);if(!l)return;
+  l[field]=val;save();
+  if(field==='type'||field==='follow')renderLog();
+}
+function addLog(){
+  const n=(DATA.logs.length?Math.max(...DATA.logs.map(l=>parseInt(l.id.replace('L',''))||0)):0)+1;
+  DATA.logs.unshift({id:"L"+n,type:"اجتماع",date:"",text:"",follow:"قيد المتابعة"});
+  save();renderLog();
+}
+function delLog(id){
+  if(!confirm("حذف هذا السجل؟"))return;
+  const i=DATA.logs.findIndex(l=>l.id===id);if(i>-1)DATA.logs.splice(i,1);save();renderLog();
+}
+function renderLog(){
+  if(!DATA.logs)DATA.logs=[];
+  const body=document.getElementById('logTable');if(!body)return;
+  if(!DATA.logs.length){
+    body.innerHTML=`<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px;font-size:13px">لا توجد سجلات. اضغط «+ إضافة سجل» لتسجيل اجتماع أو قرار.</td></tr>`;
+    return;
+  }
+  body.innerHTML=DATA.logs.map(l=>{
+    const tc=LOG_TYPE_CLASS[l.type]||'note';
+    const tOpts=LOG_TYPES.map(t=>`<option ${t===l.type?'selected':''}>${t}</option>`).join('');
+    const fOpts=FOLLOW_OPTS.map(f=>`<option ${f===l.follow?'selected':''}>${f}</option>`).join('');
+    return `<tr>
+      <td><select class="logsel" onchange="setLog('${l.id}','type',this.value)">${tOpts}</select></td>
+      <td><span class="editable" contenteditable onblur="setLog('${l.id}','date',this.textContent)">${l.date||''}</span></td>
+      <td>
+        <div class="fmt-wrap">
+          <div class="fmt-toolbar">
+            <button type="button" onmousedown="fmt(event,'bold')" title="عريض"><b>B</b></button>
+            <button type="button" onmousedown="fmt(event,'italic')" title="مائل"><i>I</i></button>
+            <button type="button" onmousedown="fmt(event,'underline')" title="تسطير"><u>U</u></button>
+            <select onmousedown="event.stopPropagation()" onchange="fmtSize(event,this,'${l.id}')" title="الحجم">
+              <option value="">الحجم</option>
+              <option value="2">صغير</option>
+              <option value="3">عادي</option>
+              <option value="5">كبير</option>
+              <option value="6">كبير جداً</option>
+            </select>
+            <input type="color" onmousedown="event.stopPropagation()" oninput="fmtColor(event,this,'${l.id}')" title="لون النص" value="#1a2825">
+            <input type="color" onmousedown="event.stopPropagation()" oninput="fmtHilite(event,this)" title="لون التظليل" value="#ffffff">
+            <button type="button" onmousedown="fmtClear(event)" title="مسح كل التنسيق">⌫ تنظيف</button>
+          </div>
+          <div class="editable logtext" contenteditable onpaste="cleanPaste(event,this)" onblur="setLog('${l.id}','text',this.innerHTML)">${l.text||''}</div>
+        </div>
+      </td>
+      <td><select class="followsel" onchange="setLog('${l.id}','follow',this.value)">${fOpts}</select></td>
+      <td style="text-align:center"><button class="rowdel" onclick="delLog('${l.id}')" title="حذف">🗑</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ===== Monthly Executive Report ===== */
+function statusBadge(s){const cl=COLOR[s]||'not';return `<span class="badge b-${cl}">${s}</span>`;}
+
+const hiddenItems=new Set(); // ids excluded from report
+
+function toggleItemPanel(){
+  const p=document.getElementById('itemPanel');
+  if(p.style.display==='none'){buildItemPanel();p.style.display='block';}
+  else p.style.display='none';
+}
+function buildItemPanel(){
+  const p=document.getElementById('itemPanel');
+  let html='';
+  html+='<div class="ip-grp"><div class="ip-title">بنود المشروع <button onclick="setGroupItems(\'task\',true)">تحديد الكل</button><button onclick="setGroupItems(\'task\',false)">إلغاء الكل</button></div>';
+  DATA.tasks.forEach(t=>{
+    html+=itemRow('task',t.id,t.title,false);
+    if(t.children)t.children.forEach(c=>html+=itemRow('task',c.id,c.title,true));
+  });
+  html+='</div>';
+  if(DATA.logs&&DATA.logs.length){
+    html+='<div class="ip-grp"><div class="ip-title">أبرز الأعمال <button onclick="setGroupItems(\'log\',true)">تحديد الكل</button><button onclick="setGroupItems(\'log\',false)">إلغاء الكل</button></div>';
+    DATA.logs.forEach(l=>{
+      const txt=(l.text||'').replace(/<[^>]+>/g,'').slice(0,60)||'(سجل)';
+      html+=itemRow('log',l.id,'['+l.type+'] '+txt,false);
+    });
+    html+='</div>';
+  }
+  p.innerHTML=html;
+}
+function itemRow(kind,id,label,child){
+  const key=kind+':'+id;
+  const checked=hiddenItems.has(key)?'':'checked';
+  return '<label class="'+(child?'child':'')+'"><input type="checkbox" '+checked+' onchange="toggleItem(\''+key+'\',this.checked)"> '+label+'</label>';
+}
+function toggleItem(key,show){
+  if(show)hiddenItems.delete(key);else hiddenItems.add(key);
+  refreshReport();
+}
+function setGroupItems(kind,show){
+  if(kind==='task'){DATA.tasks.forEach(t=>{applyItem('task',t.id,show);if(t.children)t.children.forEach(c=>applyItem('task',c.id,show));});}
+  else if(kind==='log'){DATA.logs.forEach(l=>applyItem('log',l.id,show));}
+  buildItemPanel();refreshReport();
+}
+function applyItem(kind,id,show){const key=kind+':'+id;if(show)hiddenItems.delete(key);else hiddenItems.add(key);}
+
+function buildReport(){
+  const mode=(document.getElementById('rptMode')&&document.getElementById('rptMode').value)||'full';
+  const exec=(mode==='exec');
+  const main=DATA.tasks;
+  const overall=calcOverall();
+  const cnt=s=>main.filter(t=>t.status===s).length;
+  const done=cnt('مكتمل'),active=cnt('جاري التنفيذ'),review=cnt('مراجعة واعتماد'),notS=cnt('لم يبدأ'),late=cnt('متأخر');
+
+  // flatten all (parents + children) for detailed scanning
+  const all=[];
+  main.forEach(t=>{all.push({...t,_p:true});if(t.children)t.children.forEach(c=>all.push({...c,_pid:t.id}));});
+  // exec mode: main parents only; full mode: everything
+  let scope=exec?main.map(t=>({...t,_p:true})):all;
+  // remove items the user excluded from the report
+  scope=scope.filter(t=>!hiddenItems.has('task:'+t.id));
+
+  // Achievements: completed items + items with high progress
+  let achievements=scope.filter(t=>t.status==='مكتمل'||(parseInt(t.percent)||0)>=80);
+  // Delays: explicit "متأخر"
+  let delays=scope.filter(t=>t.status==='متأخر');
+  // In progress / current focus
+  let inprog=scope.filter(t=>t.status==='جاري التنفيذ'||t.status==='مراجعة واعتماد');
+  // Planned ahead: not started
+  let planned=scope.filter(t=>t.status==='لم يبدأ');
+  // exec mode trims long lists to keep it tight
+  if(exec){ inprog=inprog.slice(0,6); planned=planned.slice(0,6); achievements=achievements.slice(0,6); }
+
+  // which sections are toggled on
+  const secOn=(k)=>{const cb=document.querySelector(`#secToggles input[data-sec="${k}"]`);return cb?cb.checked:true;};
+
+  const li=(t)=>`<li>${statusBadge(t.status)}<span>${t.title}${t.start||t.end?` — <span style="color:var(--muted);font-size:11px">${t.start||'?'} ← ${t.end||'?'}</span>`:''}</span><span class="pp" style="color:var(--${COLOR[t.status]||'not'})">${t.percent}%</span></li>`;
+  const listOrEmpty=(arr,emptyMsg)=>arr.length?`<ul class="rpt-list">${arr.map(li).join('')}</ul>`:`<div class="rpt-empty">${emptyMsg}</div>`;
+
+  const C=2*Math.PI*42, off=C*(1-overall/100);
+
+  return `<div class="rpt">
+    <div class="rpt-head">
+      ${DATA.meta.logo?`<img src="${DATA.meta.logo}" alt="الشعار" style="height:64px;max-width:160px;object-fit:contain;background:#fff;border-radius:10px;padding:6px;margin-bottom:10px">`:''}
+      <div class="lbl">التقرير التنفيذي الشهري</div>
+      <h2>${DATA.meta.title||''}</h2>
+      <div class="meta">${DATA.meta.dates||''}</div>
+      <div class="meta">${DATA.meta.reportDate||''}</div>
+    </div>
+    <div class="rpt-body">
+      ${secOn('overall')?`<div class="rpt-overall">
+        <div class="rpt-ring">
+          <svg width="96" height="96" viewBox="0 0 96 96">
+            <circle cx="48" cy="48" r="42" fill="none" stroke="#e3e5e2" stroke-width="9"/>
+            <circle cx="48" cy="48" r="42" fill="none" stroke="var(--gold)" stroke-width="9"
+              stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"
+              transform="rotate(-90 48 48)"/>
+          </svg>
+          <div class="pval">${overall}%</div>
+        </div>
+        <div class="meta-cols">
+          <div class="rpt-stat"><div class="n" style="color:var(--done)">${done}</div><div class="l">مكتمل</div></div>
+          <div class="rpt-stat"><div class="n" style="color:var(--active)">${active}</div><div class="l">جاري التنفيذ</div></div>
+          <div class="rpt-stat"><div class="n" style="color:var(--review)">${review}</div><div class="l">مراجعة واعتماد</div></div>
+          <div class="rpt-stat"><div class="n" style="color:var(--not)">${notS}</div><div class="l">لم يبدأ</div></div>
+          <div class="rpt-stat"><div class="n" style="color:var(--late)">${late}</div><div class="l">متأخر</div></div>
+        </div>
+      </div>`:''}
+
+      ${secOn('ach')?`<div class="rpt-sec">
+        <h3>✅ أبرز الإنجازات</h3>
+        ${listOrEmpty(achievements,'لا توجد بنود مكتملة أو شبه مكتملة في هذه الفترة.')}
+      </div>`:''}
+
+      ${secOn('prog')?`<div class="rpt-sec">
+        <h3>⏳ الأعمال الجارية حالياً</h3>
+        ${listOrEmpty(inprog,'لا توجد أعمال قيد التنفيذ حالياً.')}
+      </div>`:''}
+
+      ${secOn('delay')?`<div class="rpt-sec">
+        <h3>⚠️ حالات التأخير</h3>
+        ${listOrEmpty(delays,'لا توجد بنود مصنّفة كمتأخرة. (لتمييز بند كمتأخر، غيّر حالته إلى «متأخر» في اللوحة.)')}
+      </div>`:''}
+
+      ${secOn('plan')?`<div class="rpt-sec">
+        <h3>📅 أبرز الأعمال المخطط لها</h3>
+        ${listOrEmpty(planned,'لا توجد أعمال مخطط لها لم تبدأ بعد.')}
+      </div>`:''}
+
+      ${(()=>{const vlogs=(DATA.logs||[]).filter(l=>!hiddenItems.has('log:'+l.id));return (secOn('logs')&&vlogs.length)?`<div class="rpt-sec">
+        <h3>🗂 أبرز الأعمال</h3>
+        <ul class="rpt-list">${vlogs.map(l=>`<li><span class="badge t-${LOG_TYPE_CLASS[l.type]||'note'}">${l.type}</span><span>${stripBg(l.text||'')}${l.date?` — <span style="color:var(--muted);font-size:11px">${l.date}</span>`:''}</span><span class="pp" style="color:var(--muted)">${l.follow||''}</span></li>`).join('')}</ul>
+      </div>`:''})()}
+
+      ${secOn('summary')?`<div class="rpt-foot">
+        <strong>الخلاصة:</strong> بلغت نسبة الإنجاز الكلية للمشروع <b style="color:var(--gov)">${overall}%</b>،
+        باكتمال <b>${done}</b> من <b>${main.length}</b> بنود رئيسية،
+        و<b>${active+review}</b> بنود قيد التنفيذ أو المراجعة،
+        و<b>${notS}</b> بنود لم تبدأ بعد${late?`، مع <b style="color:var(--late)">${late}</b> بند/بنود متأخرة تتطلب المتابعة`:''}.
+        <br>${DATA.meta.footNote||''}
+      </div>`:''}
+    </div>
+  </div>`;
+}
+
+function openReport(){
+  document.getElementById('reportBody').innerHTML=buildReport();
+  document.getElementById('reportModal').classList.add('show');
+  document.body.style.overflow='hidden';
+  applyPaper();
+}
+function refreshReport(){
+  document.getElementById('reportBody').innerHTML=buildReport();
+}
+function applyPaper(){
+  const paper=(document.getElementById('rptPaper')&&document.getElementById('rptPaper').value)||'a4';
+  let st=document.getElementById('pageSizeStyle');
+  if(!st){st=document.createElement('style');st.id='pageSizeStyle';document.head.appendChild(st);}
+  const size=paper==='a3'?'A3':'A4';
+  const margin=paper==='a3'?'10mm':'8mm';
+  st.textContent=`@page{size:${size} portrait;margin:${margin}}`;
+}
+function closeReport(){
+  document.getElementById('reportModal').classList.remove('show');
+  document.body.style.overflow='';
+}
+function printReport(){
+  applyPaper();
+  document.body.classList.add('printing-report');
+  window.print();
+  setTimeout(()=>document.body.classList.remove('printing-report'),500);
+}
+window.addEventListener('afterprint',()=>document.body.classList.remove('printing-report'));
+document.getElementById('reportModal').addEventListener('click',e=>{if(e.target.id==='reportModal')closeReport();});
+</script>
+
+<script>
+(function(){
+  if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+    document.body.classList.add('app-mode');
+  }
+})();
+</script>
+</body>
+</html>
